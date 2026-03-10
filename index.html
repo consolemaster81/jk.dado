@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>John Keane's Portfolio</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Custom Cursor -->
+    <div class="cursor"></div>
+    <div class="cursor-follower"></div>
+
+    <!-- Loading Screen -->
+    <div class="loader">
+        <div class="loader-text">Loading</div>
+        <div class="loader-counter">0%</div>
+    </div>
+
+    <!-- Intro Animation -->
+    <div class="intro">
+        <div class="intro-text-container">
+            <div class="intro-text">Software Engineer</div>
+            <div class="intro-text">AI Engineer</div>
+            <div class="intro-text">App Developer</div>
+            <div class="intro-text">Web Developer</div>
+        </div>
+        <div class="intro-subtext">Hello, Im John Keane. Welcome Dear Human!</div>
+    </div>
+
+    <!-- Interactive Background -->
+    <canvas id="canvas-container"></canvas>
+
+    <!-- Navigation -->
+    <nav>
+        <a href="#" class="logo">John Keane's Portfolio</a>
+        <ul class="nav-links">
+            <li><a href="#about">About</a></li>
+            <li><a href="#skills">Skills</a></li>
+            <li><a href="#work">Work</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="content">
+        
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-label">John Keane's Portfolio</div>
+            <h1 class="hero-title">
+                <span class="line"><span class="line-inner">Born To Create</span></span>
+                <span class="line"><span class="line-inner">Born To Inspire</span></span>
+                <span class="line"><span class="line-inner">Born To Explore</span></span>
+            </h1>
+            <p class="hero-description">
+            Hello, I am John Keane. I am a developer with a passion for building applications that innovate and solve problems.
+            I prefer working SOLO, and as a student, I am always looking for new challenges and opportunities to learn.
+            I must say I am a creative person, and I love thinking outside the box.
+            I am a believer of God, and I believe that all things are possible through Him.
+            </p>
+            <a href="#work" class="cta-button magnetic">View Projects</a>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="section">
+            <div class="section-title">About Me</div>
+            <div class="about-content">
+                <div class="about-text">
+                    <!-- EDIT 5: Your bio -->
+                    An experience <span class="highlight">since 2022.</span> I must say, I am 
+                    a pretty good developer. I like exploring and learning complex stuff like coding.
+                    I come from The Philippines! Mabuhay Ang Pilipinas 🇵🇭! <br>
+                    Im Jack Of All Trades, Master Of None. John 14:6    
+                </div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-number" data-value="13">0</div>
+                        <div class="stat-label">Projects Completed</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" data-value="0">0</div>
+                        <div class="stat-label">Happy Clients</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" data-value="4">0</div>
+                        <div class="stat-label">Years Experience</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" data-value="2">0</div>
+                        <div class="stat-label">Awards Won</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Skills Section -->
+        <section id="skills" class="section skills-section">
+            <div class="section-title">Technical Skills</div>
+            
+            <!-- Programming Languages -->
+            <div class="skills-category">
+                <h3 class="skills-category-title">Languages</h3>
+                <div class="skills-grid">
+                    <div class="skill-item" data-progress="95">
+                        <div class="skill-info">
+                            <span class="skill-name">CPP</span>
+                            <span class="skill-percent">95%</span>
+                        </div>
+                        <div class="skill-bar">
+                            <div class="skill-progress"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="skill-item" data-progress="55">
+                        <div class="skill-info">
+                            <span class="skill-name">Python</span>
+                            <span class="skill-percent">55%</span>
+                        </div>
+                        <div class="skill-bar">
+                            <div class="skill-progress"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="skill-item" data-progress="35">
+                        <div class="skill-info">
+                            <span class="skill-name">Rust</span>
+                            <span class="skill-percent">35%</span>
+                        </div>
+                        <div class="skill-bar">
+                            <div class="skill-progress"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="skill-item" data-progress="90">
+                        <div class="skill-info">
+                            <span class="skill-name">HTML/CSS</span>
+                            <span class="skill-percent">90%</span>
+                        </div>
+                        <div class="skill-bar">
+                            <div class="skill-progress"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="skill-item" data-progress="35">
+                        <div class="skill-info">
+                            <span class="skill-name">Javascript</span>
+                            <span class="skill-percent">35%</span>
+                        </div>
+                        <div class="skill-bar">
+                            <div class="skill-progress"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="skill-item" data-progress="10">
+                        <div class="skill-info">
+                            <span class="skill-name">C</span>
+                            <span class="skill-percent">10%</span>
+                        </div>
+                        <div class="skill-bar">
+                            <div class="skill-progress"></div>
+                        </div>
+                    <div class="skill-item" data-progress="35">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Work Section -->
+        <section id="work" class="section">
+            <div class="section-title">Projects</div>
+            <div class="work-list">
+                <a href="CatTyper.html">
+                <div class="work-item magnetic">
+                    <div class="work-title">CatTyper</div>
+                    <div class="work-category">HTML/CSS/JS</div>
+                </div>
+                </a>
+                <a href="BlackholeSimulation.html">
+                <div class="work-item magnetic">
+                    <div class="work-title">BlackholeSimulation</div>
+                    <div class="work-category">HTML/CSS/JS</div>
+                </div>
+                </a>
+                <a href="Archtificial Intelsence.html">
+                <div class="work-item magnetic">
+                    <div class="work-title">Archtificial Intelsence</div>
+                    <div class="work-category">Python Ported To JS | OUTDATED</div>
+                </div>
+                </a>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section id="contact" class="section contact">
+            <div class="section-title">Get In Touch</div>
+            <h2 class="contact-heading">
+                Let's work together<br>
+                on something great.<br>
+                Shall We?
+            </h2>
+            <div class="contact-links">
+
+                <a href="mailto:your@email.com" class="contact-link magnetic">
+                    <span>Email</span>
+                    consolemaster81@gmail.com
+                </a>
+                <a href="https://github.com/consolemaster81" target="_blank" class="contact-link magnetic">
+                    <span>GitHub</span>
+                    github.com/consolemaster81
+                </a>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            <div>© 2026 John Keane. All rights reserved.</div>
+            <div class="back-to-top magnetic" onclick="window.scrollTo(0,0)"></div>
+        </footer>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

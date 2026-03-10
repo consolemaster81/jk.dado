@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cat Typer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #ffffff;
+            --text: #000000;
+            --text-secondary: rgba(0, 0, 0, 0.5);
+            --text-muted: rgba(0, 0, 0, 0.25);
+            --border: rgba(0, 0, 0, 0.1);
+            --accent: #000000;
+            --cursor: #000000;
+            --error: #000000;
+            --word-bg: transparent;
+            --shadow: rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="dark"] {
+            --bg: #0a0a0a;
+            --text: #e0e0e0;
+            --text-secondary: rgba(255, 255, 255, 0.5);
+            --text-muted: rgba(255, 255, 255, 0.2);
+            --border: rgba(255, 255, 255, 0.1);
+            --accent: #ffffff;
+            --cursor: #ffffff;
+            --error: #ff5555;
+            --word-bg: rgba(255, 255, 255, 0.02);
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            position: relative;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            opacity: 0;
+            animation: slideDown 0.6s ease forwards;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .theme-toggle {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 16px;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: all 0.2s ease;
+            border-radius: 4px;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        .config-bar {
+            display: flex;
+            gap: 40px;
+            margin-bottom: 40px;
+            padding: 16px 20px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            opacity: 0;
+            animation: slideDown 0.6s ease 0.1s forwards;
+            background: var(--word-bg);
+        }
+
+        .config-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .config-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-secondary);
+        }
+
+        .config-options {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .config-btn {
+            padding: 4px 10px;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-radius: 4px;
+        }
+
+        .config-btn:hover {
+            color: var(--text);
+            border-color: var(--border);
+        }
+
+        .config-btn.active {
+            color: var(--accent);
+            border-color: var(--accent);
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        .custom-input {
+            width: 50px;
+            padding: 4px 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 11px;
+            text-align: center;
+            outline: none;
+            border-radius: 4px;
+        }
+
+        .custom-input:focus {
+            border-color: var(--accent);
+        }
+
+        .stats {
+            display: flex;
+            gap: 40px;
+            margin-bottom: 40px;
+            font-size: 14px;
+            opacity: 0;
+            animation: fadeIn 0.6s ease 0.2s forwards;
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            font-variant-numeric: tabular-nums;
+            color: var(--text);
+        }
+
+        .stat-value.update {
+            animation: statPulse 0.3s ease;
+        }
+
+        @keyframes statPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .typing-area {
+            position: relative;
+            font-size: 24px;
+            line-height: 2;
+            letter-spacing: 0.02em;
+            min-height: 280px;
+            cursor: text;
+            user-select: none;
+            -webkit-user-select: none;
+            opacity: 0;
+            animation: fadeIn 0.6s ease 0.3s forwards;
+            padding: 20px;
+            border-radius: 12px;
+            transition: background 0.3s ease;
+        }
+
+        .typing-area:hover {
+            background: var(--word-bg);
+        }
+
+        .words-wrapper {
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 10px;
+            perspective: 1000px;
+        }
+
+        .word {
+            position: relative;
+            display: flex;
+            transform-style: preserve-3d;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 4px 6px;
+            border-radius: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .word.entering {
+            animation: wordEnter 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes wordEnter {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .word.active {
+            background: var(--word-bg);
+            border-bottom-color: var(--accent);
+        }
+
+        .word.completed {
+            opacity: 0.4;
+            border-bottom-color: transparent;
+        }
+
+        .word.error {
+            animation: wordShake 0.4s ease;
+        }
+
+        @keyframes wordShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        .char {
+            position: relative;
+            transition: all 0.15s ease;
+            padding: 2px 1px;
+            display: inline-block;
+            color: var(--text-muted);
+        }
+
+        .char.correct {
+            color: var(--text);
+            animation: charCorrect 0.2s ease;
+        }
+
+        @keyframes charCorrect {
+            0% { transform: scale(1.1); color: var(--accent); }
+            100% { transform: scale(1); color: var(--text); }
+        }
+
+        .char.incorrect {
+            color: var(--error);
+            position: relative;
+        }
+
+        .char.incorrect::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 2px;
+            width: 100%;
+            height: 1px;
+            background: var(--error);
+            animation: strikeExpand 0.15s ease forwards;
+        }
+
+        @keyframes strikeExpand {
+            from { transform: scaleX(0); transform-origin: left; }
+            to { transform: scaleX(1); transform-origin: left; }
+        }
+
+        .char.extra {
+            color: var(--error);
+            opacity: 0.7;
+            animation: charPop 0.2s ease;
+        }
+
+        @keyframes charPop {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .char.cursor {
+            color: var(--bg);
+            background: var(--cursor);
+            border-radius: 2px;
+            animation: cursorBlink 1.2s infinite;
+        }
+
+        @keyframes cursorBlink {
+            0%, 45% { opacity: 1; }
+            50%, 95% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        .char.missed {
+            opacity: 0.3;
+            text-decoration: underline;
+            text-decoration-style: wavy;
+            text-decoration-color: var(--text-muted);
+        }
+
+        .hidden-input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .restart-btn {
+            margin-top: 40px;
+            padding: 12px 32px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: translateY(10px);
+            border-radius: 6px;
+        }
+
+        .restart-btn.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .restart-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--word-bg);
+        }
+
+        .result-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            z-index: 100;
+            overflow-y: auto;
+            padding: 40px 20px;
+        }
+
+        .result-overlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .result-header {
+            text-align: center;
+            margin-bottom: 40px;
+            transform: translateY(-20px);
+            opacity: 0;
+            transition: all 0.5s ease;
+        }
+
+        .result-overlay.show .result-header {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .result-wpm {
+            font-size: 80px;
+            font-weight: 300;
+            line-height: 1;
+            margin-bottom: 8px;
+            font-variant-numeric: tabular-nums;
+            color: var(--accent);
+        }
+
+        .result-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            color: var(--text-secondary);
+        }
+
+        .result-stats {
+            display: flex;
+            gap: 50px;
+            margin-bottom: 50px;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.5s ease 0.1s;
+        }
+
+        .result-overlay.show .result-stats {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .result-stat {
+            text-align: center;
+        }
+
+        .result-stat-value {
+            font-size: 28px;
+            margin-bottom: 4px;
+            font-variant-numeric: tabular-nums;
+            color: var(--text);
+        }
+
+        .result-stat-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            letter-spacing: 0.1em;
+        }
+
+        .replay-section {
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 40px;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.5s ease 0.2s;
+        }
+
+        .result-overlay.show .replay-section {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .replay-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .replay-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-secondary);
+        }
+
+        .replay-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .replay-btn {
+            padding: 6px 14px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 10px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: all 0.2s ease;
+            border-radius: 4px;
+        }
+
+        .replay-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: var(--text);
+        }
+
+        .replay-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .replay-container {
+            border: 1px solid var(--border);
+            padding: 24px;
+            min-height: 180px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            background: var(--word-bg);
+        }
+
+        .replay-words {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 6px;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+
+        .replay-word {
+            display: flex;
+            position: relative;
+            padding: 2px 4px;
+            border-radius: 4px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .replay-char {
+            padding: 1px 2px;
+            position: relative;
+            transition: all 0.1s ease;
+            color: var(--text-muted);
+        }
+
+        .replay-char.correct {
+            color: var(--text);
+            background: transparent;
+        }
+
+        .replay-char.incorrect {
+            color: var(--error);
+            text-decoration: line-through;
+            text-decoration-thickness: 1px;
+        }
+
+        .replay-char.missing {
+            opacity: 0.3;
+            text-decoration: underline;
+            text-decoration-style: wavy;
+            text-decoration-color: var(--text-muted);
+        }
+
+        .replay-cursor {
+            position: absolute;
+            width: 2px;
+            height: 20px;
+            background: var(--accent);
+            top: 0;
+            transition: all 0.05s linear;
+            border-radius: 1px;
+        }
+
+        .replay-progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: width 0.1s linear;
+        }
+
+        .heatmap-legend {
+            display: flex;
+            gap: 24px;
+            margin-top: 16px;
+            font-size: 10px;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-box {
+            width: 16px;
+            height: 16px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+        }
+
+        .legend-box.correct { background: var(--text); border-color: var(--text); }
+        .legend-box.incorrect { background: transparent; border-color: var(--error); }
+        .legend-box.missing { 
+            background: transparent;
+            border-style: dashed;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 16px;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.5s ease 0.3s;
+        }
+
+        .result-overlay.show .action-buttons {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .config-bar {
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .typing-area {
+                font-size: 20px;
+                padding: 16px;
+            }
+
+            .stats {
+                gap: 24px;
+            }
+
+            .stat-value {
+                font-size: 22px;
+            }
+
+            .result-wpm {
+                font-size: 56px;
+            }
+
+            .result-stats {
+                gap: 30px;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .replay-container {
+                padding: 16px;
+            }
+
+            .replay-words {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">Cat Typer By John Keane</div>
+            <button class="theme-toggle" id="themeToggle">Dark</button>
+        </div>
+
+        <div class="config-bar" id="configBar">
+            <div class="config-group">
+                <div class="config-label">Words</div>
+                <div class="config-options">
+                    <button class="config-btn active" data-mode="words" data-value="10">10</button>
+                    <button class="config-btn" data-mode="words" data-value="30">30</button>
+                    <button class="config-btn" data-mode="words" data-value="50">50</button>
+                </div>
+            </div>
+            <div class="config-group">
+                <div class="config-label">Time</div>
+                <div class="config-options">
+                    <button class="config-btn" data-mode="time" data-value="5">5s</button>
+                    <button class="config-btn" data-mode="time" data-value="10">10s</button>
+                    <button class="config-btn" data-mode="time" data-value="30">30s</button>
+                    <button class="config-btn" data-mode="time" data-value="60">60s</button>
+                    <input type="number" class="custom-input" id="customTime" placeholder="custom" min="1">
+                </div>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-label">WPM</div>
+                <div class="stat-value" id="wpm">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Accuracy</div>
+                <div class="stat-value" id="accuracy">100%</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Progress</div>
+                <div class="stat-value" id="progress">0/10</div>
+            </div>
+            <div class="stat" id="timerStat" style="opacity: 0.3;">
+                <div class="stat-label">Time</div>
+                <div class="stat-value" id="time">-</div>
+            </div>
+        </div>
+
+        <div class="typing-area" id="typingArea">
+            <div class="words-wrapper" id="wordsWrapper"></div>
+            <input type="text" class="hidden-input" id="hiddenInput" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+
+        <button class="restart-btn" id="restartBtn">Restart (Tab)</button>
+    </div>
+
+    <div class="result-overlay" id="resultOverlay">
+        <div class="result-header">
+            <div class="result-wpm" id="finalWpm">0</div>
+            <div class="result-label">Words Per Minute</div>
+        </div>
+
+        <div class="result-stats">
+            <div class="result-stat">
+                <div class="result-stat-value" id="finalAccuracy">0%</div>
+                <div class="result-stat-label">Accuracy</div>
+            </div>
+            <div class="result-stat">
+                <div class="result-stat-value" id="finalRaw">0</div>
+                <div class="result-stat-label">Raw</div>
+            </div>
+            <div class="result-stat">
+                <div class="result-stat-value" id="finalChars">0</div>
+                <div class="result-stat-label">Chars</div>
+            </div>
+            <div class="result-stat">
+                <div class="result-stat-value" id="finalErrors">0</div>
+                <div class="result-stat-label">Errors</div>
+            </div>
+            <div class="result-stat">
+                <div class="result-stat-value" id="finalConsistency">0%</div>
+                <div class="result-stat-label">Consistency</div>
+            </div>
+        </div>
+
+        <div class="replay-section">
+            <div class="replay-header">
+                <div class="replay-title">Replay</div>
+                <div class="replay-controls">
+                    <button class="replay-btn" id="replayPlay">Play</button>
+                    <button class="replay-btn" id="replayPause">Pause</button>
+                    <button class="replay-btn" id="replayReset">Reset</button>
+                </div>
+            </div>
+            <div class="replay-container" id="replayContainer">
+                <div class="replay-words" id="replayWords"></div>
+                <div class="replay-cursor" id="replayCursor"></div>
+                <div class="replay-progress" id="replayProgress"></div>
+            </div>
+            <div class="heatmap-legend">
+                <div class="legend-item">
+                    <div class="legend-box correct"></div>
+                    <span>Correct</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box incorrect"></div>
+                    <span>Incorrect</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box missing"></div>
+                    <span>Missed</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="restart-btn visible" onclick="game.restart()">Try Again</button>
+            <button class="restart-btn visible" onclick="game.closeResults()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const commonWords = [
+            "the", "be", "to", "of", "and", "a", "in", "that", "have", "i", "it", "for", "not", "on", "with", "he", "as", "you", "do", "at",
+            "this", "but", "his", "by", "from", "they", "we", "say", "her", "she", "or", "an", "will", "my", "one", "all", "would", "there", "their", "what",
+            "so", "up", "out", "if", "about", "who", "get", "which", "go", "me", "when", "make", "can", "like", "time", "no", "just", "him", "know", "take",
+            "people", "into", "year", "your", "good", "some", "could", "them", "see", "other", "than", "then", "now", "look", "only", "come", "its", "over", "think", "also",
+            "back", "after", "use", "two", "how", "our", "work", "first", "well", "way", "even", "new", "want", "because", "any", "these", "give", "day", "most", "us",
+            "is", "was", "are", "were", "been", "has", "had", "did", "does", "doing", "done", "being", "having", "getting", "got", "goes", "went", "going", "gone", "made",
+            "makes", "making", "taken", "taking", "took", "comes", "came", "coming", "seen", "saw", "seeing", "knows", "knew", "knowing", "thought", "thinking", "thinks", "found", "find", "finding",
+            "found", "give", "gave", "given", "giving", "tells", "told", "telling", "becomes", "became", "becoming", "leaves", "left", "leaving", "feels", "felt", "feeling", "seems", "seemed", "seeming",
+            "asks", "asked", "asking", "needs", "needed", "needing", "wants", "wanted", "wanting", "uses", "used", "using", "finds", "turns", "turned", "turning", "places", "placed", "placing", "hands", "handed",
+            "handing", "lives", "lived", "living", "means", "meant", "meaning", "calls", "called", "calling", "moves", "moved", "moving", "believes", "believed", "believing", "brings", "brought", "bringing", "happens", "happened",
+            "happening", "stands", "stood", "standing", "loses", "lost", "losing", "pays", "paid", "paying", "meets", "met", "meeting", "includes", "included", "including", "continues", "continued", "continuing", "changes", "changed",
+            "changing", "watches", "watched", "watching", "follows", "followed", "following", "stops", "stopped", "stopping", "creates", "created", "creating", "speaks", "spoke", "spoken", "speaking", "reads", "read", "reading", "allows",
+            "allowed", "allowing", "adds", "added", "adding", "spends", "spent", "spending", "grows", "grew", "grown", "growing", "opens", "opened", "opening", "walks", "walked", "walking", "wins", "won", "winning",
+            "offers", "offered", "offering", "remembers", "remembered", "remembering", "loves", "loved", "loving", "considers", "considered", "considering", "appears", "appeared", "appearing", "buys", "bought", "buying", "waits", "waited", "waiting",
+            "serves", "served", "serving", "dies", "died", "dying", "sends", "sent", "sending", "expects", "expected", "expecting", "builds", "built", "building", "stays", "stayed", "staying", "falls", "fell", "falling",
+            "cuts", "cut", "cutting", "reaches", "reached", "reaching", "kills", "killed", "killing", "remains", "remained", "remaining", "suggests", "suggested", "suggesting", "raises", "raised", "raising", "passes", "passed", "passing",
+            "sells", "sold", "selling", "requires", "required", "requiring", "reports", "reported", "reporting", "decides", "decided", "deciding", "pulls", "pulled", "pulling", "returns", "returned", "returning", "explains", "explained", "explaining",
+            "carries", "carried", "carrying", "develops", "developed", "developing", "hopes", "hoped", "hoping", "drives", "drove", "driven", "driving", "breaks", "broke", "broken", "breaking", "receives", "received", "receiving", "agrees",
+            "agreed", "agreeing", "supports", "supported", "supporting", "removes", "removed", "removing", "returns", "returned", "returning", "runs", "ran", "running", "writes", "wrote", "written", "writing", "hears", "heard", "hearing",
+            "shows", "showed", "shown", "showing", "lets", "let", "letting", "begins", "began", "begun", "beginning", "helps", "helped", "helping", "talks", "talked", "talking", "plays", "played", "playing"
+        ];
+
+        class TypingGame {
+            constructor() {
+                this.mode = 'words';
+                this.wordCount = 10;
+                this.timeLimit = null;
+                this.currentModeValue = 10;
+                this.darkMode = false;
+                
+                this.isRunning = false;
+                this.isFinished = false;
+                this.startTime = null;
+                this.endTime = null;
+                this.timer = null;
+                
+                this.currentWordIndex = 0;
+                this.currentCharIndex = 0;
+                this.wordList = [];
+                this.typedHistory = [];
+                this.keyLog = [];
+                
+                this.correctChars = 0;
+                this.totalChars = 0;
+                this.errors = 0;
+                
+                this.replayData = [];
+                this.replayIndex = 0;
+                this.replayTimer = null;
+                this.isReplaying = false;
+                
+                this.elements = {
+                    themeToggle: document.getElementById('themeToggle'),
+                    configBar: document.getElementById('configBar'),
+                    wordsWrapper: document.getElementById('wordsWrapper'),
+                    hiddenInput: document.getElementById('hiddenInput'),
+                    typingArea: document.getElementById('typingArea'),
+                    wpm: document.getElementById('wpm'),
+                    accuracy: document.getElementById('accuracy'),
+                    progress: document.getElementById('progress'),
+                    time: document.getElementById('time'),
+                    timerStat: document.getElementById('timerStat'),
+                    restartBtn: document.getElementById('restartBtn'),
+                    resultOverlay: document.getElementById('resultOverlay'),
+                    finalWpm: document.getElementById('finalWpm'),
+                    finalAccuracy: document.getElementById('finalAccuracy'),
+                    finalRaw: document.getElementById('finalRaw'),
+                    finalChars: document.getElementById('finalChars'),
+                    finalErrors: document.getElementById('finalErrors'),
+                    finalConsistency: document.getElementById('finalConsistency'),
+                    replayWords: document.getElementById('replayWords'),
+                    replayCursor: document.getElementById('replayCursor'),
+                    replayProgress: document.getElementById('replayProgress'),
+                    replayPlay: document.getElementById('replayPlay'),
+                    replayPause: document.getElementById('replayPause'),
+                    replayReset: document.getElementById('replayReset'),
+                    customTime: document.getElementById('customTime')
+                };
+
+                this.init();
+            }
+
+            init() {
+                this.bindConfig();
+                this.bindEvents();
+                this.setupTheme();
+                this.setupMode();
+            }
+
+            setupTheme() {
+                const saved = localStorage.getItem('monotype-theme');
+                if (saved === 'dark') {
+                    this.darkMode = true;
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    this.elements.themeToggle.textContent = 'Light';
+                }
+            }
+
+            toggleTheme() {
+                this.darkMode = !this.darkMode;
+                if (this.darkMode) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    this.elements.themeToggle.textContent = 'Light';
+                    localStorage.setItem('monotype-theme', 'dark');
+                } else {
+                    document.documentElement.removeAttribute('data-theme');
+                    this.elements.themeToggle.textContent = 'Dark';
+                    localStorage.setItem('monotype-theme', 'light');
+                }
+            }
+
+            bindConfig() {
+                this.elements.themeToggle.addEventListener('click', () => this.toggleTheme());
+
+                const buttons = document.querySelectorAll('.config-btn');
+                buttons.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const mode = btn.dataset.mode;
+                        const value = parseInt(btn.dataset.value);
+                        
+                        buttons.forEach(b => {
+                            if (b.dataset.mode === mode) b.classList.remove('active');
+                        });
+                        btn.classList.add('active');
+                        
+                        this.mode = mode;
+                        this.currentModeValue = value;
+                        
+                        if (mode === 'words') {
+                            this.wordCount = value;
+                            this.timeLimit = null;
+                        } else {
+                            this.wordCount = 100;
+                            this.timeLimit = value;
+                        }
+                        
+                        this.restart();
+                    });
+                });
+
+                this.elements.customTime.addEventListener('change', (e) => {
+                    const val = parseInt(e.target.value);
+                    if (val > 0) {
+                        document.querySelectorAll('.config-btn').forEach(b => b.classList.remove('active'));
+                        this.mode = 'time';
+                        this.timeLimit = val;
+                        this.wordCount = 200;
+                        this.restart();
+                    }
+                });
+            }
+
+            setupMode() {
+                if (this.mode === 'words') {
+                    this.wordCount = this.currentModeValue;
+                    this.timeLimit = null;
+                    this.elements.time.textContent = '-';
+                    this.elements.timerStat.style.opacity = '0.3';
+                } else {
+                    this.wordCount = 100;
+                    this.timeLimit = this.currentModeValue;
+                    this.elements.time.textContent = this.timeLimit + 's';
+                    this.elements.timerStat.style.opacity = '1';
+                }
+                this.elements.progress.textContent = `0/${this.wordCount}`;
+            }
+
+            generateWords() {
+                this.wordList = [];
+                for (let i = 0; i < this.wordCount; i++) {
+                    this.wordList.push(commonWords[Math.floor(Math.random() * commonWords.length)]);
+                }
+            }
+
+            renderWords() {
+                this.elements.wordsWrapper.innerHTML = '';
+                this.wordList.forEach((word, index) => {
+                    const wordDiv = document.createElement('div');
+                    wordDiv.className = 'word entering';
+                    wordDiv.style.animationDelay = `${index * 0.02}s`;
+                    wordDiv.dataset.index = index;
+                    
+                    word.split('').forEach((char) => {
+                        const charSpan = document.createElement('span');
+                        charSpan.className = 'char';
+                        charSpan.textContent = char;
+                        wordDiv.appendChild(charSpan);
+                    });
+                    
+                    this.elements.wordsWrapper.appendChild(wordDiv);
+                });
+                
+                setTimeout(() => this.updateCursor(), 50);
+            }
+
+            bindEvents() {
+                this.elements.typingArea.addEventListener('click', () => {
+                    this.elements.hiddenInput.focus();
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !this.isFinished) {
+                        this.elements.hiddenInput.focus();
+                    }
+                    if (e.key === 'Tab') {
+                        e.preventDefault();
+                        this.restart();
+                    }
+                });
+
+                this.elements.hiddenInput.addEventListener('input', (e) => this.handleInput(e));
+                this.elements.hiddenInput.addEventListener('keydown', (e) => this.handleKeydown(e));
+                
+                this.elements.restartBtn.addEventListener('click', () => this.restart());
+                
+                this.elements.replayPlay.addEventListener('click', () => this.playReplay());
+                this.elements.replayPause.addEventListener('click', () => this.pauseReplay());
+                this.elements.replayReset.addEventListener('click', () => this.resetReplay());
+            }
+
+            handleInput(e) {
+                if (this.isFinished) return;
+                
+                const value = e.target.value;
+                const currentWord = this.wordList[this.currentWordIndex];
+                const timestamp = Date.now();
+                
+                if (!this.isRunning && value.length > 0) {
+                    this.start();
+                }
+
+                if (value.endsWith(' ')) {
+                    if (value.trim().length > 0) {
+                        this.logKey(' ', timestamp, 'space');
+                        this.currentWordIndex++;
+                        this.currentCharIndex = 0;
+                        e.target.value = '';
+                        
+                        if (this.currentWordIndex >= this.wordCount) {
+                            this.finish();
+                        }
+                    }
+                    return;
+                }
+
+                const prevValue = this.typedHistory[this.currentWordIndex] || '';
+                
+                if (value.length > prevValue.length) {
+                    const char = value[value.length - 1];
+                    const isCorrect = char === currentWord[value.length - 1];
+                    this.logKey(char, timestamp, isCorrect ? 'correct' : 'incorrect');
+                }
+
+                this.typedHistory[this.currentWordIndex] = value;
+                this.currentCharIndex = value.length;
+                this.updateDisplay(value, currentWord);
+                this.updateCursor();
+                this.updateStats();
+            }
+
+            handleKeydown(e) {
+                if (e.key === 'Backspace') {
+                    const value = this.elements.hiddenInput.value;
+                    if (value.length === 0 && this.currentWordIndex > 0) {
+                        e.preventDefault();
+                        this.currentWordIndex--;
+                        const prevWord = this.wordList[this.currentWordIndex];
+                        const prevTyped = this.typedHistory[this.currentWordIndex] || '';
+                        this.elements.hiddenInput.value = prevTyped;
+                        this.currentCharIndex = prevTyped.length;
+                        this.updateDisplay(prevTyped, prevWord);
+                        this.updateCursor();
+                        this.logKey('backspace', Date.now(), 'backspace');
+                    }
+                }
+            }
+
+            logKey(char, timestamp, type) {
+                this.keyLog.push({ char, timestamp, type, wordIndex: this.currentWordIndex });
+            }
+
+            updateDisplay(input, target) {
+                const wordDiv = this.elements.wordsWrapper.children[this.currentWordIndex];
+                if (!wordDiv) return;
+                
+                const chars = wordDiv.querySelectorAll('.char');
+                
+                wordDiv.classList.add('active');
+                wordDiv.classList.remove('error');
+                
+                chars.forEach((char, index) => {
+                    char.classList.remove('correct', 'incorrect', 'cursor', 'extra');
+                    
+                    if (index < input.length) {
+                        const inputChar = input[index];
+                        const targetChar = target[index];
+                        
+                        if (inputChar === targetChar) {
+                            char.classList.add('correct');
+                        } else {
+                            char.classList.add('incorrect');
+                            wordDiv.classList.add('error');
+                        }
+                    } else if (index < target.length) {
+                        char.textContent = target[index];
+                    }
+                });
+
+                for (let i = input.length; i < target.length; i++) {
+                    if (!chars[i]) {
+                        const span = document.createElement('span');
+                        span.className = 'char';
+                        span.textContent = target[i];
+                        wordDiv.appendChild(span);
+                    }
+                }
+
+                if (input.length > target.length) {
+                    for (let i = target.length; i < input.length; i++) {
+                        const span = document.createElement('span');
+                        span.className = 'char extra';
+                        span.textContent = input[i];
+                        wordDiv.appendChild(span);
+                        wordDiv.classList.add('error');
+                    }
+                }
+
+                for (let i = 0; i < this.currentWordIndex; i++) {
+                    const prevWord = this.elements.wordsWrapper.children[i];
+                    if (prevWord) {
+                        prevWord.classList.remove('active');
+                        prevWord.classList.add('completed');
+                    }
+                }
+            }
+
+            updateCursor() {
+                document.querySelectorAll('.cursor').forEach(el => el.classList.remove('cursor'));
+                
+                const wordDiv = this.elements.wordsWrapper.children[this.currentWordIndex];
+                if (!wordDiv) return;
+                
+                const chars = wordDiv.querySelectorAll('.char');
+                const targetWord = this.wordList[this.currentWordIndex];
+                const input = this.elements.hiddenInput.value;
+                
+                if (this.currentCharIndex < targetWord.length) {
+                    if (chars[this.currentCharIndex]) {
+                        chars[this.currentCharIndex].classList.add('cursor');
+                    }
+                } else {
+                    const extraIndex = this.currentCharIndex - targetWord.length;
+                    if (extraIndex < chars.length - targetWord.length) {
+                        chars[targetWord.length + extraIndex]?.classList.add('cursor');
+                    } else {
+                        const cursor = document.createElement('span');
+                        cursor.className = 'char cursor extra';
+                        cursor.textContent = input[this.currentCharIndex - 1] || '';
+                        wordDiv.appendChild(cursor);
+                    }
+                }
+            }
+
+            start() {
+                this.isRunning = true;
+                this.startTime = Date.now();
+                
+                if (this.timeLimit) {
+                    this.elements.time.textContent = this.timeLimit + 's';
+                    let timeLeft = this.timeLimit;
+                    
+                    this.timer = setInterval(() => {
+                        timeLeft--;
+                        this.elements.time.textContent = timeLeft + 's';
+                        
+                        if (timeLeft <= 0) {
+                            this.finish();
+                        }
+                    }, 1000);
+                }
+            }
+
+            updateStats() {
+                if (!this.startTime) return;
+                
+                const timeElapsed = (Date.now() - this.startTime) / 1000 / 60;
+                if (timeElapsed === 0) return;
+                
+                const wordsTyped = this.currentWordIndex;
+                const wpm = Math.round(wordsTyped / timeElapsed);
+                
+                let correct = 0;
+                let total = 0;
+                
+                this.typedHistory.forEach((typed, idx) => {
+                    const target = this.wordList[idx];
+                    for (let i = 0; i < typed.length; i++) {
+                        total++;
+                        if (typed[i] === target[i]) correct++;
+                    }
+                });
+                
+                const accuracy = total > 0 ? Math.round((correct / total) * 100) : 100;
+                
+                this.elements.wpm.textContent = wpm;
+                this.elements.accuracy.textContent = accuracy + '%';
+                this.elements.progress.textContent = `${this.currentWordIndex}/${this.wordCount}`;
+                
+                if (this.elements.wpm.textContent !== wpm.toString()) {
+                    this.elements.wpm.classList.add('update');
+                    setTimeout(() => this.elements.wpm.classList.remove('update'), 300);
+                }
+            }
+
+            finish() {
+                if (this.isFinished) return;
+                this.isFinished = true;
+                this.isRunning = false;
+                this.endTime = Date.now();
+                clearInterval(this.timer);
+                
+                this.calculateFinalStats();
+                this.prepareReplay();
+                this.showResults();
+            }
+
+            calculateFinalStats() {
+                const timeMinutes = (this.endTime - this.startTime) / 1000 / 60;
+                const correctWords = this.typedHistory.filter((typed, idx) => {
+                    return typed === this.wordList[idx];
+                }).length;
+                const wpm = Math.round(correctWords / timeMinutes);
+                
+                let correctChars = 0;
+                let totalChars = 0;
+                let errors = 0;
+                
+                this.typedHistory.forEach((typed, idx) => {
+                    const target = this.wordList[idx];
+                    for (let i = 0; i < Math.max(typed?.length || 0, target.length); i++) {
+                        totalChars++;
+                        if (typed && typed[i] === target[i]) {
+                            correctChars++;
+                        } else {
+                            errors++;
+                        }
+                    }
+                });
+                
+                const accuracy = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 100;
+                const rawWPM = Math.round((this.currentWordIndex / timeMinutes));
+                
+                this.elements.finalWpm.textContent = wpm;
+                this.elements.finalAccuracy.textContent = accuracy + '%';
+                this.elements.finalRaw.textContent = rawWPM;
+                this.elements.finalChars.textContent = correctChars;
+                this.elements.finalErrors.textContent = errors;
+                
+                const consistency = this.calculateConsistency();
+                this.elements.finalConsistency.textContent = consistency + '%';
+            }
+
+            calculateConsistency() {
+                if (this.keyLog.length < 2) return 100;
+                
+                const intervals = [];
+                for (let i = 1; i < this.keyLog.length; i++) {
+                    if (this.keyLog[i].type !== 'backspace' && this.keyLog[i-1].type !== 'backspace') {
+                        intervals.push(this.keyLog[i].timestamp - this.keyLog[i-1].timestamp);
+                    }
+                }
+                
+                if (intervals.length < 2) return 100;
+                
+                const avg = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+                const variance = intervals.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / intervals.length;
+                const stdDev = Math.sqrt(variance);
+                const cv = (stdDev / avg) * 100;
+                
+                return Math.max(0, Math.round(100 - Math.min(cv, 100)));
+            }
+
+            prepareReplay() {
+                this.replayData = this.keyLog.map((log, index) => ({
+                    ...log,
+                    duration: index < this.keyLog.length - 1 ? 
+                        this.keyLog[index + 1].timestamp - log.timestamp : 100
+                }));
+                
+                this.renderReplayWords();
+            }
+
+            renderReplayWords() {
+                this.elements.replayWords.innerHTML = '';
+                
+                this.wordList.forEach((word, wordIdx) => {
+                    const wordDiv = document.createElement('div');
+                    wordDiv.className = 'replay-word';
+                    wordDiv.dataset.index = wordIdx;
+                    
+                    const typed = this.typedHistory[wordIdx] || '';
+                    
+                    for (let i = 0; i < Math.max(word.length, typed.length); i++) {
+                        const charSpan = document.createElement('span');
+                        charSpan.className = 'replay-char';
+                        charSpan.dataset.word = wordIdx;
+                        charSpan.dataset.char = i;
+                        
+                        if (i < typed.length) {
+                            if (typed[i] === word[i]) {
+                                charSpan.classList.add('correct');
+                                charSpan.textContent = typed[i];
+                            } else if (i < word.length) {
+                                charSpan.classList.add('incorrect');
+                                charSpan.textContent = typed[i] || '';
+                            } else {
+                                charSpan.classList.add('incorrect');
+                                charSpan.textContent = typed[i];
+                            }
+                        } else if (i < word.length) {
+                            charSpan.classList.add('missing');
+                            charSpan.textContent = word[i];
+                        }
+                        
+                        wordDiv.appendChild(charSpan);
+                    }
+                    
+                    this.elements.replayWords.appendChild(wordDiv);
+                });
+            }
+
+            playReplay() {
+                if (this.isReplaying) return;
+                this.isReplaying = true;
+                
+                this.elements.replayPlay.disabled = true;
+                this.elements.replayPause.disabled = false;
+                
+                const startTime = this.replayData[0]?.timestamp || Date.now();
+                
+                const step = () => {
+                    if (!this.isReplaying || this.replayIndex >= this.replayData.length) {
+                        this.pauseReplay();
+                        return;
+                    }
+                    
+                    const log = this.replayData[this.replayIndex];
+                    const progress = ((log.timestamp - startTime) / (this.endTime - startTime)) * 100;
+                    this.elements.replayProgress.style.width = progress + '%';
+                    
+                    let charIndex = 0;
+                    for (let i = 0; i <= this.replayIndex; i++) {
+                        if (this.replayData[i].wordIndex === log.wordIndex && 
+                            this.replayData[i].type !== 'space' && 
+                            this.replayData[i].type !== 'backspace') {
+                            charIndex++;
+                        }
+                    }
+                    
+                    const char = document.querySelector(
+                        `.replay-char[data-word="${log.wordIndex}"][data-char="${charIndex - 1}"]`
+                    );
+                    
+                    if (char) {
+                        const rect = char.getBoundingClientRect();
+                        const containerRect = this.elements.replayWords.getBoundingClientRect();
+                        this.elements.replayCursor.style.left = (rect.left - containerRect.left + rect.width) + 'px';
+                        this.elements.replayCursor.style.top = (rect.top - containerRect.top) + 'px';
+                        this.elements.replayCursor.style.height = rect.height + 'px';
+                    }
+                    
+                    this.replayIndex++;
+                    
+                    const nextLog = this.replayData[this.replayIndex];
+                    if (nextLog) {
+                        const delay = nextLog.timestamp - log.timestamp;
+                        this.replayTimer = setTimeout(step, Math.min(delay, 50));
+                    } else {
+                        setTimeout(() => this.pauseReplay(), 300);
+                    }
+                };
+                
+                step();
+            }
+
+            pauseReplay() {
+                this.isReplaying = false;
+                clearTimeout(this.replayTimer);
+                this.elements.replayPlay.disabled = false;
+                this.elements.replayPause.disabled = true;
+            }
+
+            resetReplay() {
+                this.pauseReplay();
+                this.replayIndex = 0;
+                this.elements.replayProgress.style.width = '0%';
+                this.elements.replayCursor.style.left = '0px';
+                this.elements.replayCursor.style.top = '0px';
+            }
+
+            showResults() {
+                this.elements.resultOverlay.classList.add('show');
+                this.elements.restartBtn.classList.add('visible');
+            }
+
+            closeResults() {
+                this.elements.resultOverlay.classList.remove('show');
+            }
+
+            restart() {
+                this.isRunning = false;
+                this.isFinished = false;
+                this.isReplaying = false;
+                this.startTime = null;
+                this.endTime = null;
+                this.currentWordIndex = 0;
+                this.currentCharIndex = 0;
+                this.typedHistory = [];
+                this.keyLog = [];
+                this.replayData = [];
+                this.replayIndex = 0;
+                
+                clearInterval(this.timer);
+                clearTimeout(this.replayTimer);
+                
+                this.elements.hiddenInput.value = '';
+                this.elements.wpm.textContent = '0';
+                this.elements.accuracy.textContent = '100%';
+                this.elements.restartBtn.classList.remove('visible');
+                this.elements.resultOverlay.classList.remove('show');
+                this.elements.replayProgress.style.width = '0%';
+                
+                this.setupMode();
+                this.generateWords();
+                this.renderWords();
+                this.elements.hiddenInput.focus();
+            }
+        }
+
+        const game = new TypingGame();
+    </script>
+</body>
+</html>

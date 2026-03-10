@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlackholeSimulation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+            color: #fff;
+        }
+        
+        canvas {
+            display: block;
+            cursor: crosshair;
+            opacity: 0;
+            animation: fadeIn 2s ease-out 0.5s forwards;
+        }
+        
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+        
+        .ui {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            display: flex;
+            gap: 15px;
+            z-index: 10;
+            background: rgba(255,255,255,0.05);
+            padding: 15px 25px;
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            opacity: 0;
+            animation: slideUp 1s cubic-bezier(0.16, 1, 0.3, 1) 1.5s forwards;
+        }
+        
+        @keyframes slideUp {
+            to {
+                transform: translateX(-50%) translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        button {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.3);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            white-space: nowrap;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: buttonAppear 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        
+        button:nth-child(1) { animation-delay: 1.7s; }
+        button:nth-child(2) { animation-delay: 1.8s; }
+        button:nth-child(3) { animation-delay: 1.9s; }
+        button:nth-child(4) { animation-delay: 2.0s; }
+        
+        @keyframes buttonAppear {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        button:hover {
+            background: #fff;
+            color: #000;
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 10px 30px rgba(255,255,255,0.1);
+        }
+        
+        button.active {
+            background: #fff;
+            color: #000;
+        }
+        
+        .stats {
+            position: fixed;
+            top: 30px;
+            left: 30px;
+            font-size: 11px;
+            opacity: 0;
+            pointer-events: none;
+            line-height: 1.6;
+            animation: fadeIn 1s ease-out 2.2s forwards;
+        }
+        
+        .instructions {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            text-align: right;
+            font-size: 11px;
+            opacity: 0;
+            pointer-events: none;
+            line-height: 1.6;
+            animation: fadeIn 1s ease-out 2.4s forwards;
+        }
+        
+        .title {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            font-weight: normal;
+            letter-spacing: 20px;
+            text-transform: uppercase;
+            opacity: 0;
+            pointer-events: none;
+            animation: titleSequence 3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            z-index: 100;
+        }
+        
+        @keyframes titleSequence {
+            0% {
+                opacity: 0;
+                letter-spacing: 50px;
+                filter: blur(20px);
+            }
+            30% {
+                opacity: 1;
+                letter-spacing: 20px;
+                filter: blur(0px);
+            }
+            70% {
+                opacity: 1;
+                letter-spacing: 20px;
+                filter: blur(0px);
+            }
+            100% {
+                opacity: 0;
+                letter-spacing: 100px;
+                filter: blur(20px);
+            }
+        }
+        
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            pointer-events: none;
+            z-index: 50;
+            animation: overlayFade 0.5s ease-out 2.5s forwards;
+        }
+        
+        @keyframes overlayFade {
+            to { opacity: 0; }
+        }
+        
+        @media (max-width: 768px) {
+            .ui {
+                bottom: 20px;
+                padding: 12px 20px;
+                gap: 10px;
+                width: 95%;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            button {
+                padding: 8px 16px;
+                font-size: 10px;
+            }
+            
+            .instructions {
+                display: none;
+            }
+            
+            .stats {
+                top: 20px;
+                left: 20px;
+            }
+            
+            .title {
+                font-size: 32px;
+                letter-spacing: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    <div class="title">BlackholeSimulation By John Keane</div>
+    
+    <canvas id="canvas"></canvas>
+    
+    <div class="stats">
+        <div id="objectCount">Objects: 0</div>
+        <div id="massDisplay">Mass: 1000</div>
+    </div>
+    
+    <div class="instructions">
+        <div>Click & drag to launch</div>
+        <div>Scroll to resize singularity</div>
+    </div>
+    
+    <div class="ui">
+        <button onclick="setMode('planet')" id="btnPlanet" class="active">Planet</button>
+        <button onclick="setMode('star')" id="btnStar">Star</button>
+        <button onclick="setMode('asteroid')" id="btnAsteroid">Asteroid</button>
+        <button onclick="clearAll()">Clear</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let objects = [];
+        let particles = [];
+        let stars = [];
+        let animationStarted = false;
+        
+        const blackHole = {
+            x: 0,
+            y: 0,
+            mass: 1000,
+            radius: 0,
+            targetRadius: 40,
+            rotation: 0,
+            birthTime: 0
+        };
+        
+        let currentMode = 'planet';
+        let isDragging = false;
+        let dragStart = null;
+        let mousePos = { x: 0, y: 0 };
+        
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            blackHole.x = width / 2;
+            blackHole.y = height / 2;
+            initStars();
+        }
+        
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 200; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 1.5,
+                    brightness: Math.random(),
+                    twinkle: Math.random() * 0.02,
+                    targetBrightness: Math.random()
+                });
+            }
+        }
+        
+        class SpaceObject {
+            constructor(x, y, vx, vy, type) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.type = type;
+                this.trail = [];
+                this.maxTrail = 30;
+                this.consumed = false;
+                this.consumeAnim = 0;
+                this.birthScale = 0;
+                
+                switch(type) {
+                    case 'planet':
+                        this.radius = 8 + Math.random() * 6;
+                        this.mass = 10;
+                        this.color = '#fff';
+                        break;
+                    case 'star':
+                        this.radius = 12 + Math.random() * 8;
+                        this.mass = 50;
+                        this.color = '#fff';
+                        break;
+                    case 'asteroid':
+                        this.radius = 4 + Math.random() * 4;
+                        this.mass = 2;
+                        this.color = '#888';
+                        break;
+                }
+            }
+            
+            update() {
+                if (this.birthScale < 1) {
+                    this.birthScale += 0.1;
+                }
+                
+                if (this.consumed) {
+                    this.consumeAnim += 0.1;
+                    return this.consumeAnim < 1;
+                }
+                
+                const dx = blackHole.x - this.x;
+                const dy = blackHole.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < blackHole.radius + this.radius) {
+                    this.consumed = true;
+                    createExplosion(this.x, this.y, this.radius);
+                    return true;
+                }
+                
+                const force = (blackHole.mass * this.mass) / (dist * dist);
+                const ax = (dx / dist) * force * 0.001;
+                const ay = (dy / dist) * force * 0.001;
+                
+                this.vx += ax;
+                this.vy += ay;
+                
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                this.trail.push({ x: this.x, y: this.y });
+                if (this.trail.length > this.maxTrail) {
+                    this.trail.shift();
+                }
+                
+                return true;
+            }
+            
+            draw() {
+                if (this.consumed) {
+                    ctx.save();
+                    ctx.globalAlpha = (1 - this.consumeAnim) * 0.5;
+                    ctx.translate(this.x, this.y);
+                    ctx.scale(1 + this.consumeAnim * 3, 1 + this.consumeAnim * 3);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                    ctx.restore();
+                    return;
+                }
+                
+                ctx.save();
+                ctx.strokeStyle = `rgba(255,255,255,${0.2 * this.birthScale})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let i = 0; i < this.trail.length; i++) {
+                    const point = this.trail[i];
+                    if (i === 0) ctx.moveTo(point.x, point.y);
+                    else ctx.lineTo(point.x, point.y);
+                }
+                ctx.stroke();
+                
+                ctx.translate(this.x, this.y);
+                ctx.scale(this.birthScale, this.birthScale);
+                
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#000';
+                ctx.fill();
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                if (this.type === 'star') {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius + 4, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+                
+                ctx.restore();
+            }
+        }
+        
+        class Particle {
+            constructor(x, y, radius) {
+                this.x = x;
+                this.y = y;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 4;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.life = 1;
+                this.decay = 0.02 + Math.random() * 0.03;
+                this.size = Math.random() * 3;
+            }
+            
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= this.decay;
+                this.vx *= 0.95;
+                this.vy *= 0.95;
+                return this.life > 0;
+            }
+            
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        
+        function createExplosion(x, y, radius) {
+            for (let i = 0; i < 20; i++) {
+                particles.push(new Particle(x, y, radius));
+            }
+        }
+        
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn' + mode.charAt(0).toUpperCase() + mode.slice(1)).classList.add('active');
+        }
+        
+        function clearAll() {
+            objects = [];
+            particles = [];
+        }
+        
+        function drawBlackHole() {
+            const age = (Date.now() - blackHole.birthTime) / 1000;
+            
+            if (age < 2) {
+                const t = age / 2;
+                const ease = 1 - Math.pow(1 - t, 3);
+                blackHole.radius = 5 + (blackHole.targetRadius - 5) * ease;
+            } else {
+                blackHole.radius += (blackHole.targetRadius - blackHole.radius) * 0.1;
+            }
+            
+            blackHole.rotation += 0.02;
+            
+            ctx.save();
+            ctx.translate(blackHole.x, blackHole.y);
+            
+            const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, blackHole.radius * 4);
+            gradient.addColorStop(0, 'rgba(0,0,0,1)');
+            gradient.addColorStop(0.2, 'rgba(0,0,0,0.9)');
+            gradient.addColorStop(0.4, 'rgba(255,255,255,0.05)');
+            gradient.addColorStop(0.6, 'rgba(255,255,255,0.02)');
+            gradient.addColorStop(1, 'rgba(0,0,0,0)');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(0, 0, blackHole.radius * 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, blackHole.radius, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.arc(0, 0, blackHole.radius * 1.8, blackHole.rotation, blackHole.rotation + Math.PI * 1.5);
+            ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.arc(0, 0, blackHole.radius * 2.5, -blackHole.rotation * 0.7, -blackHole.rotation * 0.7 + Math.PI * 1.2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+        
+        function drawStars() {
+            stars.forEach(star => {
+                star.brightness += (star.targetBrightness - star.brightness) * 0.05;
+                if (Math.abs(star.brightness - star.targetBrightness) < 0.01) {
+                    star.targetBrightness = 0.3 + Math.random() * 0.7;
+                }
+                
+                ctx.save();
+                ctx.globalAlpha = star.brightness * 0.6;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+        
+        function drawDragLine() {
+            if (isDragging && dragStart) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(dragStart.x, dragStart.y);
+                ctx.lineTo(mousePos.x, mousePos.y);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.arc(dragStart.x, dragStart.y, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#fff';
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        
+        function animate() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, width, height);
+            
+            drawStars();
+            drawBlackHole();
+            
+            objects = objects.filter(obj => {
+                const alive = obj.update();
+                if (alive) obj.draw();
+                return alive;
+            });
+            
+            particles = particles.filter(p => {
+                const alive = p.update();
+                if (alive) p.draw();
+                return alive;
+            });
+            
+            drawDragLine();
+            
+            document.getElementById('objectCount').textContent = `Objects: ${objects.length}`;
+            document.getElementById('massDisplay').textContent = `Mass: ${Math.floor(blackHole.mass)}`;
+            
+            requestAnimationFrame(animate);
+        }
+        
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            dragStart = { x: e.clientX, y: e.clientY };
+            mousePos = { x: e.clientX, y: e.clientY };
+        });
+        
+        canvas.addEventListener('mousemove', (e) => {
+            mousePos = { x: e.clientX, y: e.clientY };
+        });
+        
+        canvas.addEventListener('mouseup', (e) => {
+            if (isDragging && dragStart) {
+                const vx = (dragStart.x - e.clientX) * 0.05;
+                const vy = (dragStart.y - e.clientY) * 0.05;
+                objects.push(new SpaceObject(dragStart.x, dragStart.y, vx, vy, currentMode));
+            }
+            isDragging = false;
+            dragStart = null;
+        });
+        
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            isDragging = true;
+            dragStart = { x: touch.clientX, y: touch.clientY };
+            mousePos = { x: touch.clientX, y: touch.clientY };
+        });
+        
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            mousePos = { x: touch.clientX, y: touch.clientY };
+        });
+        
+        canvas.addEventListener('touchend', (e) => {
+            if (isDragging && dragStart) {
+                const vx = (dragStart.x - mousePos.x) * 0.05;
+                const vy = (dragStart.y - mousePos.y) * 0.05;
+                objects.push(new SpaceObject(dragStart.x, dragStart.y, vx, vy, currentMode));
+            }
+            isDragging = false;
+            dragStart = null;
+        });
+        
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            blackHole.targetRadius += e.deltaY * -0.05;
+            blackHole.targetRadius = Math.max(20, Math.min(120, blackHole.targetRadius));
+            blackHole.mass = blackHole.targetRadius * 25;
+        });
+        
+        window.addEventListener('resize', resize);
+        
+        resize();
+        blackHole.birthTime = Date.now();
+        animate();
+    </script>
+</body>
+</html>
